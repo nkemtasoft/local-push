@@ -51,7 +51,8 @@
     "service-worker"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "dependencies": {
     "cors": "^2.8.5",

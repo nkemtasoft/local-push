@@ -1,8 +1,4 @@
 import crypto from "node:crypto";
-import { execSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import http_ece from "http_ece";
 
 export interface GeneratedKeys {
@@ -76,28 +72,162 @@ export function decryptPayload(
 /**
  * Generate a self-signed certificate for the HTTPS server.
  * The web-push library always uses https.request(), so we must serve TLS.
+ * Uses pure Node.js crypto — no openssl CLI dependency.
  */
 export function generateSelfSignedCert(): { key: string; cert: string } {
-  const { privateKey } = crypto.generateKeyPairSync("rsa", {
-    modulusLength: 2048,
+  const { privateKey, publicKey } = crypto.generateKeyPairSync("ec", {
+    namedCurve: "prime256v1",
   });
 
-  const keyPem = privateKey
-    .export({ type: "pkcs8", format: "pem" })
-    .toString();
+  const certPem = generateSelfSignedX509(privateKey, publicKey);
+  const keyPem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lwp-"));
-  const keyPath = path.join(tmpDir, "key.pem");
-  const certPath = path.join(tmpDir, "cert.pem");
+  return { key: keyPem, cert: certPem };
+}
 
-  try {
-    fs.writeFileSync(keyPath, keyPem);
-    execSync(
-      `openssl req -new -x509 -key "${keyPath}" -out "${certPath}" -days 3650 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" 2>/dev/null`,
-    );
-    const cert = fs.readFileSync(certPath, "utf-8");
-    return { key: keyPem, cert };
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+function generateSelfSignedX509(
+  privateKey: crypto.KeyObject,
+  publicKey: crypto.KeyObject,
+): string {
+  // Serialize public key to DER for embedding in the certificate
+  const pubDer = publicKey.export({ type: "spki", format: "der" });
+
+  // Build a minimal self-signed X.509v3 certificate in DER
+  const serialNumber = crypto.randomBytes(8);
+  // Ensure serial is positive (clear high bit)
+  serialNumber[0] &= 0x7f;
+
+  const now = new Date();
+  const notBefore = formatASN1Time(now);
+  const notAfter = formatASN1Time(new Date(now.getTime() + 10 * 365.25 * 24 * 60 * 60 * 1000));
+
+  const issuer = buildDN("localhost");
+  const subject = issuer;
+
+  // SubjectAltName extension: DNS:localhost, IP:127.0.0.1
+  const sanExt = buildSANExtension();
+
+  // TBSCertificate
+  const tbs = buildSequence([
+    // version [0] EXPLICIT v3
+    buildExplicit(0, buildInteger(2)),
+    // serialNumber
+    buildInteger(serialNumber),
+    // signature algorithm: ecdsa-with-SHA256 (1.2.840.10045.4.3.2)
+    buildSequence([Buffer.from("06082a8648ce3d040302", "hex")]),
+    // issuer
+    issuer,
+    // validity
+    buildSequence([notBefore, notAfter]),
+    // subject
+    subject,
+    // subjectPublicKeyInfo (from DER export)
+    pubDer,
+    // extensions [3] EXPLICIT
+    buildExplicit(3, buildSequence([sanExt])),
+  ]);
+
+  // Sign the TBSCertificate
+  const signer = crypto.createSign("SHA256");
+  signer.update(tbs);
+  const signature = signer.sign(privateKey);
+
+  // Full certificate
+  const cert = buildSequence([
+    tbs,
+    // signatureAlgorithm
+    buildSequence([Buffer.from("06082a8648ce3d040302", "hex")]),
+    // signatureValue (BIT STRING)
+    buildBitString(signature),
+  ]);
+
+  const b64 = cert.toString("base64");
+  const lines = b64.match(/.{1,64}/g) || [];
+  return `-----BEGIN CERTIFICATE-----\n${lines.join("\n")}\n-----END CERTIFICATE-----\n`;
+}
+
+// --- ASN.1 DER helpers ---
+
+function buildTag(tag: number, content: Buffer): Buffer {
+  const len = encodeLength(content.length);
+  return Buffer.concat([Buffer.from([tag]), len, content]);
+}
+
+function buildSequence(items: Buffer[]): Buffer {
+  return buildTag(0x30, Buffer.concat(items));
+}
+
+function buildSet(items: Buffer[]): Buffer {
+  return buildTag(0x31, Buffer.concat(items));
+}
+
+function buildInteger(value: number | Buffer): Buffer {
+  let buf: Buffer;
+  if (typeof value === "number") {
+    if (value < 128) {
+      buf = Buffer.from([value]);
+    } else {
+      const hex = value.toString(16);
+      buf = Buffer.from(hex.length % 2 ? "0" + hex : hex, "hex");
+    }
+  } else {
+    buf = value;
   }
+  // Ensure positive: prepend 0x00 if high bit set
+  if (buf[0] & 0x80) {
+    buf = Buffer.concat([Buffer.from([0x00]), buf]);
+  }
+  return buildTag(0x02, buf);
+}
+
+function buildBitString(content: Buffer): Buffer {
+  // Prepend unused-bits byte (0)
+  return buildTag(0x03, Buffer.concat([Buffer.from([0x00]), content]));
+}
+
+function buildOctetString(content: Buffer): Buffer {
+  return buildTag(0x04, content);
+}
+
+function buildExplicit(tag: number, content: Buffer): Buffer {
+  return buildTag(0xa0 | tag, content);
+}
+
+function encodeLength(len: number): Buffer {
+  if (len < 128) return Buffer.from([len]);
+  if (len < 256) return Buffer.from([0x81, len]);
+  return Buffer.from([0x82, (len >> 8) & 0xff, len & 0xff]);
+}
+
+function formatASN1Time(date: Date): Buffer {
+  const y = date.getUTCFullYear();
+  const str =
+    String(y % 100).padStart(2, "0") +
+    String(date.getUTCMonth() + 1).padStart(2, "0") +
+    String(date.getUTCDate()).padStart(2, "0") +
+    String(date.getUTCHours()).padStart(2, "0") +
+    String(date.getUTCMinutes()).padStart(2, "0") +
+    String(date.getUTCSeconds()).padStart(2, "0") +
+    "Z";
+  return buildTag(0x17, Buffer.from(str, "ascii")); // UTCTime
+}
+
+function buildDN(cn: string): Buffer {
+  // CN OID: 2.5.4.3
+  const cnOid = Buffer.from("0603550403", "hex");
+  const cnValue = buildTag(0x0c, Buffer.from(cn, "utf-8")); // UTF8String
+  return buildSequence([buildSet([buildSequence([cnOid, cnValue])])]);
+}
+
+function buildSANExtension(): Buffer {
+  // OID: subjectAltName 2.5.29.17
+  const oid = Buffer.from("0603551d11", "hex");
+
+  // DNS:localhost [2] implicit
+  const dnsName = buildTag(0x82, Buffer.from("localhost", "ascii"));
+  // IP:127.0.0.1 [7] implicit
+  const ipAddr = buildTag(0x87, Buffer.from([127, 0, 0, 1]));
+
+  const sanValue = buildSequence([dnsName, ipAddr]);
+  return buildSequence([oid, buildOctetString(sanValue)]);
 }
