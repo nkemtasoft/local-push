@@ -1,0 +1,71 @@
+{
+  "name": "@nkemtasoft/local-push",
+  "version": "0.1.0",
+  "description": "Local Web Push notification testing service — like Mailpit, but for VAPID web push",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
+    }
+  },
+  "main": "./dist/server/index.js",
+  "types": "./dist/server/index.d.ts",
+  "bin": {
+    "local-push": "./dist/server/index.js"
+  },
+  "files": [
+    "dist",
+    "src/dashboard"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/server/index.ts",
+    "start": "node dist/server/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "yarn build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nkemtasoft/local-push.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nkemtasoft/local-push/issues"
+  },
+  "homepage": "https://github.com/nkemtasoft/local-push#readme",
+  "keywords": [
+    "web-push",
+    "vapid",
+    "push-notifications",
+    "testing",
+    "local",
+    "mailpit",
+    "webpush",
+    "notification",
+    "service-worker"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "http_ece": "^1.2.1",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/uuid": "^10.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "web-push": "^3.6.7"
+  }
+}

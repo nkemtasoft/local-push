@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>local-webpush</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --bg-card: #ffffff;
+    --bg-hover: #f1f3f5;
+    --bg-selected: #e7f5ff;
+    --border: #dee2e6;
+    --text: #212529;
+    --text-muted: #868e96;
+    --accent: #228be6;
+    --accent-dark: #1971c2;
+    --danger: #fa5252;
+    --badge-bg: #e9ecef;
+    --code-bg: #f1f3f5;
+    --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1b1e;
+      --bg-card: #25262b;
+      --bg-hover: #2c2e33;
+      --bg-selected: #1b3a5c;
+      --border: #373a40;
+      --text: #c1c2c5;
+      --text-muted: #909296;
+      --accent: #339af0;
+      --accent-dark: #228be6;
+      --danger: #ff6b6b;
+      --badge-bg: #373a40;
+      --code-bg: #2c2e33;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header h1 span { color: var(--accent); }
+  .header-stats {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .stat-badge {
+    background: var(--badge-bg);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+  .btn {
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .btn-danger {
+    background: var(--danger);
+    color: white;
+  }
+  .btn-danger:hover { opacity: 0.85; }
+  .btn-accent {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-accent:hover { background: var(--accent-dark); }
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+  .message-list {
+    width: 400px;
+    min-width: 300px;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .message-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .message-item:hover { background: var(--bg-hover); }
+  .message-item.selected { background: var(--bg-selected); }
+  .message-item .time {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+  .message-item .sub-id {
+    font-size: 11px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+  .message-item .preview {
+    font-size: 13px;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .detail {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .detail-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .detail-section { margin-bottom: 20px; }
+  .detail-section h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .detail-meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 16px;
+    font-size: 13px;
+  }
+  .detail-meta dt {
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .detail-meta dd {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    word-break: break-all;
+  }
+  .json-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-x: auto;
+  }
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-muted);
+    gap: 8px;
+    padding: 40px;
+    text-align: center;
+  }
+  .empty-state .icon { font-size: 48px; opacity: 0.3; }
+  .connection-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    background: #868e96;
+  }
+  .connection-dot.connected { background: #51cf66; }
+  .filter-bar {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  .filter-bar select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    font-family: var(--font-mono);
+  }
+  /* JSON syntax highlighting */
+  .json-key { color: #228be6; }
+  .json-string { color: #2b8a3e; }
+  .json-number { color: #e67700; }
+  .json-boolean { color: #9c36b5; }
+  .json-null { color: var(--text-muted); }
+  @media (prefers-color-scheme: dark) {
+    .json-key { color: #74c0fc; }
+    .json-string { color: #69db7c; }
+    .json-number { color: #ffd43b; }
+    .json-boolean { color: #da77f2; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span>&#9883;</span> local-webpush</h1>
+    <div class="header-stats">
+      <span><span class="connection-dot" id="connDot"></span></span>
+      <span>Messages: <span class="stat-badge" id="msgCount">0</span></span>
+      <span>Subscriptions: <span class="stat-badge" id="subCount">0</span></span>
+      <button class="btn btn-danger" id="clearBtn">Clear All</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="message-list" id="listPanel">
+      <div class="filter-bar">
+        <select id="subFilter">
+          <option value="">All subscriptions</option>
+        </select>
+      </div>
+      <div id="msgList">
+        <div class="empty-state">
+          <div class="icon">&#128276;</div>
+          <div>No messages yet</div>
+          <div style="font-size:12px">Push notifications will appear here</div>
+        </div>
+      </div>
+    </div>
+    <div class="detail" id="detailPanel">
+      <div class="detail-empty">Select a message to view details</div>
+    </div>
+  </div>
+<script>
+(function() {
+  const API = '/api/v1';
+  let messages = [];
+  let subscriptions = [];
+  let selectedId = null;
+  let connected = false;
+  let lastKnownCount = 0;
+
+  // --- Elements ---
+  const msgList = document.getElementById('msgList');
+  const detailPanel = document.getElementById('detailPanel');
+  const msgCount = document.getElementById('msgCount');
+  const subCount = document.getElementById('subCount');
+  const connDot = document.getElementById('connDot');
+  const clearBtn = document.getElementById('clearBtn');
+  const subFilter = document.getElementById('subFilter');
+
+  // --- SSE ---
+  function connectSSE() {
+    const es = new EventSource(API + '/events');
+    es.onopen = () => { connected = true; connDot.classList.add('connected'); };
+    es.onerror = () => { connected = false; connDot.classList.remove('connected'); };
+    es.onmessage = (e) => {
+      try {
+        const evt = JSON.parse(e.data);
+        if (evt.type === 'message') {
+          messages.unshift(evt.data);
+          lastKnownCount = messages.length;
+          msgCount.textContent = messages.length;
+          renderList();
+          // auto-select if nothing selected
+          if (!selectedId) {
+            selectedId = evt.data.id;
+            renderDetail();
+          }
+        }
+      } catch {}
+    };
+  }
+
+  // --- Fetch data ---
+  async function fetchMessages() {
+    try {
+      const res = await fetch(API + '/messages?limit=200');
+      const data = await res.json();
+      messages = data.messages || [];
+      lastKnownCount = data.total || messages.length;
+      msgCount.textContent = lastKnownCount;
+      renderList();
+    } catch {}
+  }
+
+  async function fetchSubscriptions() {
+    try {
+      const res = await fetch(API + '/subscriptions');
+      subscriptions = await res.json();
+      subCount.textContent = subscriptions.length;
+      renderFilterDropdown();
+    } catch {}
+  }
+
+  // --- Render ---
+  function renderList() {
+    const filterSub = subFilter.value;
+    const filtered = filterSub
+      ? messages.filter(m => m.subscriptionId === filterSub)
+      : messages;
+
+    if (filtered.length === 0) {
+      msgList.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">&#128276;</div>
+          <div>No messages yet</div>
+          <div style="font-size:12px">Push notifications will appear here</div>
+        </div>`;
+      return;
+    }
+
+    msgList.innerHTML = filtered.map(m => {
+      const time = new Date(m.receivedAt).toLocaleTimeString();
+      const preview = typeof m.payload === 'object' && m.payload !== null
+        ? (m.payload.fallbackTitle || m.payload.title || JSON.stringify(m.payload).slice(0, 80))
+        : String(m.rawPayload || '').slice(0, 80);
+      const shortSub = m.subscriptionId.slice(0, 8);
+      return `<div class="message-item${m.id === selectedId ? ' selected' : ''}" data-id="${m.id}">
+        <div class="time">${time}</div>
+        <div class="sub-id">${shortSub}...</div>
+        <div class="preview">${escapeHtml(preview)}</div>
+      </div>`;
+    }).join('');
+
+    msgList.querySelectorAll('.message-item').forEach(el => {
+      el.addEventListener('click', () => {
+        selectedId = el.dataset.id;
+        renderList();
+        renderDetail();
+      });
+    });
+  }
+
+  function renderDetail() {
+    const msg = messages.find(m => m.id === selectedId);
+    if (!msg) {
+      detailPanel.innerHTML = '<div class="detail-empty">Select a message to view details</div>';
+      return;
+    }
+    const time = new Date(msg.receivedAt).toLocaleString();
+    detailPanel.innerHTML = `
+      <div class="detail-section">
+        <h3>Metadata</h3>
+        <dl class="detail-meta">
+          <dt>ID</dt><dd>${msg.id}</dd>
+          <dt>Received</dt><dd>${time}</dd>
+          <dt>Subscription</dt><dd>${msg.subscriptionId}</dd>
+          <dt>Encoding</dt><dd>${msg.encoding}</dd>
+          <dt>TTL</dt><dd>${msg.ttl}s</dd>
+          <dt>Urgency</dt><dd>${msg.urgency}</dd>
+        </dl>
+      </div>
+      <div class="detail-section">
+        <h3>Payload</h3>
+        <div class="json-block">${syntaxHighlight(msg.payload)}</div>
+      </div>
+      <div class="detail-section">
+        <h3>Raw</h3>
+        <div class="json-block">${escapeHtml(msg.rawPayload)}</div>
+      </div>`;
+  }
+
+  function renderFilterDropdown() {
+    const current = subFilter.value;
+    subFilter.innerHTML = '<option value="">All subscriptions</option>';
+    subscriptions.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.id.slice(0, 8) + '... (' + s.endpoint.split('/push/')[0] + ')';
+      subFilter.appendChild(opt);
+    });
+    subFilter.value = current;
+  }
+
+  // --- Helpers ---
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str ?? '');
+    return div.innerHTML;
+  }
+
+  function syntaxHighlight(obj) {
+    if (obj === null || obj === undefined) return '<span class="json-null">null</span>';
+    const json = JSON.stringify(obj, null, 2);
+    return json.replace(
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      (match) => {
+        let cls = 'json-number';
+        if (/^"/.test(match)) {
+          cls = /:$/.test(match) ? 'json-key' : 'json-string';
+        } else if (/true|false/.test(match)) {
+          cls = 'json-boolean';
+        } else if (/null/.test(match)) {
+          cls = 'json-null';
+        }
+        return '<span class="' + cls + '">' + escapeHtml(match) + '</span>';
+      }
+    );
+  }
+
+  // --- Events ---
+  clearBtn.addEventListener('click', async () => {
+    if (!confirm('Clear all messages?')) return;
+    await fetch(API + '/messages', { method: 'DELETE' });
+    messages = [];
+    selectedId = null;
+    msgCount.textContent = '0';
+    renderList();
+    renderDetail();
+  });
+
+  subFilter.addEventListener('change', renderList);
+
+  // --- Init ---
+  fetchMessages();
+  fetchSubscriptions();
+  connectSSE();
+
+  // Refresh subscriptions periodically
+  setInterval(fetchSubscriptions, 10000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+src/
+tests/
+.github/
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.example.yml
+tsconfig.json
+*.tsbuildinfo
+coverage/
+.env

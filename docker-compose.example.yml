@@ -1,0 +1,8 @@
+services:
+  local-webpush:
+    build: .
+    ports:
+      - "4078:4078"
+    environment:
+      - PORT=4078
+      - MAX_MESSAGES=1000
