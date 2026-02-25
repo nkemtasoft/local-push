@@ -37,6 +37,68 @@ afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
+// ── Helper: connect to SSE, wait for "connected", run action, collect event ──
+async function expectSSEEvent(
+  eventType: string,
+  action: () => Promise<void>,
+  timeoutMs = 6000,
+): Promise<{ type: string; data?: unknown }> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(`${TEST_URL}/api/v1/events`, {
+      signal: abort.signal,
+    });
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let actionFired = false;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop()!;
+
+      for (const chunk of parts) {
+        const dataLine = chunk
+          .split("\n")
+          .find((l) => l.startsWith("data: "));
+        if (!dataLine) continue;
+        try {
+          const evt = JSON.parse(dataLine.slice(6)) as {
+            type: string;
+            data?: unknown;
+          };
+          if (evt.type === "connected" && !actionFired) {
+            actionFired = true;
+            await action();
+          }
+          if (evt.type === eventType) {
+            clearTimeout(timer);
+            abort.abort();
+            return evt;
+          }
+        } catch (_) {
+          // JSON parse error — skip malformed line
+        }
+      }
+    }
+    throw new Error(`SSE stream ended before receiving event: ${eventType}`);
+  } catch (e: unknown) {
+    clearTimeout(timer);
+    const err = e as { name?: string; message?: string };
+    if (err?.name === "AbortError") {
+      throw new Error(`Timeout waiting for SSE event: ${eventType}`);
+    }
+    throw e;
+  }
+}
+
+// ── Existing tests ─────────────────────────────────────────────────────────
+
 describe("local-webpush", () => {
   it("should create a subscription", async () => {
     const result = await client.createSubscription(TEST_URL);
@@ -116,5 +178,97 @@ describe("local-webpush", () => {
     const res = await fetch(`${TEST_URL}/api/v1/health`);
     const data = await res.json();
     expect(data.status).toBe("ok");
+  });
+});
+
+// ── SSE event tests ────────────────────────────────────────────────────────
+
+describe("SSE real-time events", () => {
+  beforeAll(async () => {
+    // Clean slate for SSE tests
+    await client.reset();
+  });
+
+  it("broadcasts subscription:created when a subscription is created", async () => {
+    const event = await expectSSEEvent(
+      "subscription:created",
+      () => client.createSubscription(TEST_URL).then(() => {}),
+    );
+
+    expect(event.type).toBe("subscription:created");
+    const data = event.data as Record<string, unknown>;
+    expect(data.id).toBeDefined();
+    expect(typeof data.id).toBe("string");
+    expect(data.endpoint).toContain("/push/");
+    expect(data.createdAt).toBeDefined();
+    // Private key must NOT be included
+    expect(data.privateKey).toBeUndefined();
+  });
+
+  it("broadcasts message when a push notification is received", async () => {
+    const { subscription } = await client.createSubscription(TEST_URL);
+
+    const payload = { title: "SSE test", body: "hello" };
+
+    const event = await expectSSEEvent("message", async () => {
+      await webpush.sendNotification(subscription, JSON.stringify(payload));
+    });
+
+    expect(event.type).toBe("message");
+    const data = event.data as Record<string, unknown>;
+    expect(data.id).toBeDefined();
+    expect(data.payload).toEqual(payload);
+  });
+
+  it("broadcasts message:deleted when a message is deleted", async () => {
+    const { subscription } = await client.createSubscription(TEST_URL);
+    const msgPromise = client.waitForMessage({ timeout: 5000 });
+    await webpush.sendNotification(subscription, JSON.stringify({ title: "To delete" }));
+    const msg = await msgPromise;
+
+    const event = await expectSSEEvent(
+      "message:deleted",
+      () => client.deleteMessage(msg.id),
+    );
+
+    expect(event.type).toBe("message:deleted");
+    expect((event.data as { id: string }).id).toBe(msg.id);
+  });
+
+  it("broadcasts messages:cleared when all messages are deleted", async () => {
+    // Ensure there is at least one message first
+    const { subscription } = await client.createSubscription(TEST_URL);
+    await webpush.sendNotification(subscription, JSON.stringify({ title: "To clear" }));
+    await new Promise((r) => setTimeout(r, 300));
+
+    const event = await expectSSEEvent(
+      "messages:cleared",
+      () => client.deleteAllMessages(),
+    );
+
+    expect(event.type).toBe("messages:cleared");
+  });
+
+  it("broadcasts subscription:deleted when a subscription is deleted", async () => {
+    const { id } = await client.createSubscription(TEST_URL);
+
+    const event = await expectSSEEvent(
+      "subscription:deleted",
+      () => client.deleteSubscription(id),
+    );
+
+    expect(event.type).toBe("subscription:deleted");
+    expect((event.data as { id: string }).id).toBe(id);
+  });
+
+  it("broadcasts subscriptions:cleared when all subscriptions are deleted", async () => {
+    await client.createSubscription(TEST_URL);
+
+    const event = await expectSSEEvent(
+      "subscriptions:cleared",
+      () => client.deleteAllSubscriptions(),
+    );
+
+    expect(event.type).toBe("subscriptions:cleared");
   });
 });

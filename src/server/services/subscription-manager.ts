@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { generateSubscriptionKeys } from "./crypto.js";
 import type { StoredSubscription, PushSubscriptionJSON } from "../types.js";
+import { broadcastSSE } from "./sse.js";
 
 const subscriptions = new Map<string, StoredSubscription>();
 
@@ -26,6 +27,16 @@ export function createSubscription(baseUrl: string): {
 
   subscriptions.set(id, stored);
 
+  broadcastSSE({
+    type: "subscription:created",
+    data: {
+      id: stored.id,
+      endpoint: stored.endpoint,
+      keys: stored.keys,
+      createdAt: stored.createdAt,
+    },
+  });
+
   return {
     subscription: {
       endpoint: stored.endpoint,
@@ -44,9 +55,14 @@ export function listSubscriptions(): StoredSubscription[] {
 }
 
 export function deleteSubscription(id: string): boolean {
-  return subscriptions.delete(id);
+  const deleted = subscriptions.delete(id);
+  if (deleted) {
+    broadcastSSE({ type: "subscription:deleted", data: { id } });
+  }
+  return deleted;
 }
 
 export function deleteAllSubscriptions(): void {
   subscriptions.clear();
+  broadcastSSE({ type: "subscriptions:cleared" });
 }

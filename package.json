@@ -1,6 +1,6 @@
 {
   "name": "@nkemtasoft/local-push",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local Web Push notification testing service — like Mailpit, but for VAPID web push",
   "license": "MIT",
   "type": "module",

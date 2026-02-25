@@ -12,8 +12,8 @@ import {
   deleteMessage,
   deleteAllMessages,
   getMessageCount,
-  addSSEClient,
 } from "../services/message-store.js";
+import { addSSEClient } from "../services/sse.js";
 import { config } from "../config.js";
 
 export const apiRouter = Router();
@@ -118,6 +118,6 @@ apiRouter.delete("/messages", (_req, res) => {
 
 // --- SSE ---
 
-apiRouter.get("/events", (req, res) => {
+apiRouter.get("/events", (_req, res) => {
   addSSEClient(res);
 });

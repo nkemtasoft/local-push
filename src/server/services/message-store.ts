@@ -1,9 +1,8 @@
-import type { Response } from "express";
 import type { StoredMessage, MessageFilter } from "../types.js";
 import { config } from "../config.js";
+import { broadcastSSE } from "./sse.js";
 
 const messages: StoredMessage[] = [];
-const sseClients = new Set<Response>();
 
 export function addMessage(message: StoredMessage): void {
   messages.unshift(message);
@@ -35,36 +34,15 @@ export function deleteMessage(id: string): boolean {
   const idx = messages.findIndex((m) => m.id === id);
   if (idx === -1) return false;
   messages.splice(idx, 1);
+  broadcastSSE({ type: "message:deleted", data: { id } });
   return true;
 }
 
 export function deleteAllMessages(): void {
   messages.length = 0;
+  broadcastSSE({ type: "messages:cleared" });
 }
 
 export function getMessageCount(): number {
   return messages.length;
-}
-
-// --- SSE ---
-
-export function addSSEClient(res: Response): void {
-  res.writeHead(200, {
-    "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache",
-    Connection: "keep-alive",
-  });
-  res.write("data: {\"type\":\"connected\"}\n\n");
-  sseClients.add(res);
-
-  res.on("close", () => {
-    sseClients.delete(res);
-  });
-}
-
-function broadcastSSE(event: { type: string; data: unknown }): void {
-  const payload = `data: ${JSON.stringify(event)}\n\n`;
-  for (const client of sseClients) {
-    client.write(payload);
-  }
 }

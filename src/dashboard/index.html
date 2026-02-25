@@ -16,6 +16,7 @@
     --accent: #228be6;
     --accent-dark: #1971c2;
     --danger: #fa5252;
+    --success: #40c057;
     --badge-bg: #e9ecef;
     --code-bg: #f1f3f5;
     --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
@@ -32,6 +33,7 @@
       --accent: #339af0;
       --accent-dark: #228be6;
       --danger: #ff6b6b;
+      --success: #51cf66;
       --badge-bg: #373a40;
       --code-bg: #2c2e33;
     }
@@ -44,28 +46,33 @@
     height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
   }
+
+  /* ── Header ─────────────────────────────────── */
   header {
     background: var(--bg-card);
     border-bottom: 1px solid var(--border);
-    padding: 12px 20px;
+    padding: 10px 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
+    gap: 16px;
   }
   header h1 {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 700;
     display: flex;
     align-items: center;
     gap: 8px;
+    white-space: nowrap;
   }
-  header h1 span { color: var(--accent); }
-  .header-stats {
+  header h1 .logo { color: var(--accent); font-size: 18px; }
+  .header-right {
     display: flex;
-    gap: 16px;
     align-items: center;
+    gap: 14px;
     font-size: 13px;
     color: var(--text-muted);
   }
@@ -73,69 +80,199 @@
     background: var(--badge-bg);
     padding: 3px 10px;
     border-radius: 12px;
+    font-size: 12px;
     font-weight: 500;
   }
-  .btn {
-    border: none;
-    padding: 6px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 500;
-    transition: background 0.15s;
+  .stat-badge strong { color: var(--text); }
+  .conn-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
   }
-  .btn-danger {
-    background: var(--danger);
-    color: white;
+  .conn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: background 0.3s;
+    flex-shrink: 0;
   }
-  .btn-danger:hover { opacity: 0.85; }
-  .btn-accent {
-    background: var(--accent);
-    color: white;
-  }
-  .btn-accent:hover { background: var(--accent-dark); }
+  .conn-dot.connected { background: var(--success); }
+  .conn-dot.reconnecting { background: #fd7e14; }
+
+  /* ── Layout ─────────────────────────────────── */
   .main {
     flex: 1;
     display: flex;
     overflow: hidden;
   }
-  .message-list {
-    width: 400px;
-    min-width: 300px;
+  .left-panel {
+    width: 380px;
+    min-width: 280px;
     border-right: 1px solid var(--border);
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  /* ── Tabs ────────────────────────────────────── */
+  .tab-bar {
+    display: flex;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 0;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Panel toolbar ───────────────────────────── */
+  .panel-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
     flex-shrink: 0;
   }
-  .message-item {
-    padding: 12px 16px;
+  .panel-toolbar select {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    font-family: var(--font-mono);
+  }
+
+  /* ── Tab views ───────────────────────────────── */
+  .tab-view {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+  }
+  .tab-view.hidden { display: none; }
+
+  /* ── List containers ─────────────────────────── */
+  .list-scroll {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  /* ── Message items ───────────────────────────── */
+  .msg-item {
+    padding: 10px 36px 10px 16px;
     border-bottom: 1px solid var(--border);
     cursor: pointer;
+    position: relative;
     transition: background 0.1s;
   }
-  .message-item:hover { background: var(--bg-hover); }
-  .message-item.selected { background: var(--bg-selected); }
-  .message-item .time {
+  .msg-item:hover { background: var(--bg-hover); }
+  .msg-item.selected { background: var(--bg-selected); }
+  .msg-time {
     font-size: 11px;
     color: var(--text-muted);
     font-family: var(--font-mono);
   }
-  .message-item .sub-id {
+  .msg-sub {
     font-size: 11px;
     color: var(--accent);
     font-family: var(--font-mono);
     margin-top: 2px;
   }
-  .message-item .preview {
+  .msg-preview {
     font-size: 13px;
     margin-top: 4px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  /* ── Subscription items ──────────────────────── */
+  .sub-item {
+    padding: 10px 36px 10px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.1s;
+  }
+  .sub-item:hover { background: var(--bg-hover); }
+  .sub-item.selected { background: var(--bg-selected); }
+  .sub-item-id {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .sub-item-endpoint {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sub-item-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    display: flex;
+    gap: 8px;
+  }
+  .msg-count-badge {
+    background: var(--badge-bg);
+    border-radius: 8px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  /* ── Inline delete button ────────────────────── */
+  .item-del-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s, color 0.15s;
+    line-height: 1;
+  }
+  .msg-item:hover .item-del-btn,
+  .sub-item:hover .item-del-btn { opacity: 1; }
+  .item-del-btn:hover { background: var(--danger); color: white; }
+
+  /* ── Detail panel ────────────────────────────── */
   .detail {
     flex: 1;
     overflow-y: auto;
-    padding: 20px;
   }
   .detail-empty {
     display: flex;
@@ -144,78 +281,144 @@
     height: 100%;
     color: var(--text-muted);
     font-size: 14px;
+    flex-direction: column;
+    gap: 6px;
   }
-  .detail-section { margin-bottom: 20px; }
-  .detail-section h3 {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--text-muted);
+  .detail-content {
+    padding: 20px;
+  }
+  .detail-section {
+    margin-bottom: 24px;
+  }
+  .detail-section-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: 8px;
+  }
+  .detail-section-hdr h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    font-weight: 600;
   }
   .detail-meta {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 4px 16px;
+    gap: 5px 16px;
     font-size: 13px;
+    align-items: start;
   }
   .detail-meta dt {
     font-weight: 500;
     color: var(--text-muted);
+    white-space: nowrap;
   }
   .detail-meta dd {
     font-family: var(--font-mono);
     font-size: 12px;
     word-break: break-all;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
   }
+  .detail-actions {
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ── Code block ──────────────────────────────── */
   .json-block {
     background: var(--code-bg);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 16px;
+    padding: 14px 16px;
     font-family: var(--font-mono);
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-word;
     overflow-x: auto;
   }
+
+  /* ── Buttons ─────────────────────────────────── */
+  .btn {
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: opacity 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { opacity: 0.85; }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-accent:hover { background: var(--accent-dark); }
+
+  /* ── Copy button ─────────────────────────────── */
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+  .copy-btn.copied { background: var(--success); color: white; border-color: var(--success); }
+
+  /* ── Empty state ─────────────────────────────── */
   .empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 100%;
-    color: var(--text-muted);
-    gap: 8px;
-    padding: 40px;
+    padding: 48px 24px;
     text-align: center;
+    color: var(--text-muted);
+    gap: 6px;
   }
-  .empty-state .icon { font-size: 48px; opacity: 0.3; }
-  .connection-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-    background: #868e96;
+  .empty-icon { font-size: 40px; opacity: 0.25; line-height: 1; }
+  .empty-title { font-size: 14px; font-weight: 500; }
+  .empty-hint { font-size: 12px; }
+
+  /* ── Toast ───────────────────────────────────── */
+  .toast-container {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
   }
-  .connection-dot.connected { background: #51cf66; }
-  .filter-bar {
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--border);
+  .toast {
     background: var(--bg-card);
-  }
-  .filter-bar select {
-    width: 100%;
-    padding: 6px 8px;
     border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--bg);
-    color: var(--text);
-    font-size: 12px;
-    font-family: var(--font-mono);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 13px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    max-width: 320px;
+    transition: opacity 0.3s, transform 0.3s;
   }
-  /* JSON syntax highlighting */
+  .toast.fade-out { opacity: 0; transform: translateX(8px); }
+
+  /* ── JSON syntax highlighting ────────────────── */
   .json-key { color: #228be6; }
   .json-string { color: #2b8a3e; }
   .json-number { color: #e67700; }
@@ -230,85 +433,180 @@
 </style>
 </head>
 <body>
-  <header>
-    <h1><span>&#9883;</span> local-webpush</h1>
-    <div class="header-stats">
-      <span><span class="connection-dot" id="connDot"></span></span>
-      <span>Messages: <span class="stat-badge" id="msgCount">0</span></span>
-      <span>Subscriptions: <span class="stat-badge" id="subCount">0</span></span>
-      <button class="btn btn-danger" id="clearBtn">Clear All</button>
+<header>
+  <h1><span class="logo">&#9883;</span> local-webpush</h1>
+  <div class="header-right">
+    <span class="conn-status">
+      <span class="conn-dot" id="connDot"></span>
+      <span id="connLabel">Connecting…</span>
+    </span>
+    <span class="stat-badge">Msgs: <strong id="msgCount">0</strong></span>
+    <span class="stat-badge">Subs: <strong id="subCount">0</strong></span>
+  </div>
+</header>
+
+<div class="main">
+  <div class="left-panel">
+    <div class="tab-bar">
+      <button class="tab active" id="tabMessages">Messages</button>
+      <button class="tab" id="tabSubscriptions">Subscriptions</button>
     </div>
-  </header>
-  <div class="main">
-    <div class="message-list" id="listPanel">
-      <div class="filter-bar">
-        <select id="subFilter">
-          <option value="">All subscriptions</option>
-        </select>
+
+    <!-- Messages view -->
+    <div class="tab-view" id="messagesView">
+      <div class="panel-toolbar">
+        <select id="subFilter"></select>
+        <button class="btn btn-danger btn-sm" id="clearMsgsBtn">Clear</button>
       </div>
-      <div id="msgList">
-        <div class="empty-state">
-          <div class="icon">&#128276;</div>
-          <div>No messages yet</div>
-          <div style="font-size:12px">Push notifications will appear here</div>
-        </div>
-      </div>
+      <div class="list-scroll" id="msgList"></div>
     </div>
-    <div class="detail" id="detailPanel">
-      <div class="detail-empty">Select a message to view details</div>
+
+    <!-- Subscriptions view -->
+    <div class="tab-view hidden" id="subscriptionsView">
+      <div class="panel-toolbar">
+        <button class="btn btn-accent btn-sm" id="createSubBtn">+ New Subscription</button>
+        <button class="btn btn-danger btn-sm" id="clearSubsBtn">Clear All</button>
+      </div>
+      <div class="list-scroll" id="subList"></div>
     </div>
   </div>
+
+  <div class="detail" id="detailPanel">
+    <div class="detail-empty">Select a message to view details</div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
 <script>
-(function() {
+(function () {
   const API = '/api/v1';
+
+  // ── State ──────────────────────────────────────
   let messages = [];
   let subscriptions = [];
-  let selectedId = null;
-  let connected = false;
-  let lastKnownCount = 0;
+  let selectedMsgId = null;
+  let selectedSubId = null;
+  let activeTab = 'messages';
+  let connectionCount = 0;
 
-  // --- Elements ---
-  const msgList = document.getElementById('msgList');
+  // Copy data store — avoids embedding large values in inline onclick attrs
+  let _copies = [];
+  function reg(text) { _copies.push(text); return _copies.length - 1; }
+  function clearCopyStore() { _copies = []; }
+
+  // ── DOM refs ──────────────────────────────────
+  const msgList     = document.getElementById('msgList');
+  const subList     = document.getElementById('subList');
   const detailPanel = document.getElementById('detailPanel');
-  const msgCount = document.getElementById('msgCount');
-  const subCount = document.getElementById('subCount');
-  const connDot = document.getElementById('connDot');
-  const clearBtn = document.getElementById('clearBtn');
-  const subFilter = document.getElementById('subFilter');
+  const msgCount    = document.getElementById('msgCount');
+  const subCount    = document.getElementById('subCount');
+  const connDot     = document.getElementById('connDot');
+  const connLabel   = document.getElementById('connLabel');
+  const subFilter   = document.getElementById('subFilter');
+  const toastCtr    = document.getElementById('toastContainer');
 
-  // --- SSE ---
+  // ── SSE ────────────────────────────────────────
   function connectSSE() {
     const es = new EventSource(API + '/events');
-    es.onopen = () => { connected = true; connDot.classList.add('connected'); };
-    es.onerror = () => { connected = false; connDot.classList.remove('connected'); };
+
+    es.onopen = async () => {
+      connDot.className = 'conn-dot connected';
+      connLabel.textContent = 'Connected';
+      connectionCount++;
+      if (connectionCount > 1) {
+        toast('Reconnected — syncing…');
+        await fetchAll();
+      }
+    };
+
+    es.onerror = () => {
+      connDot.className = 'conn-dot reconnecting';
+      connLabel.textContent = 'Reconnecting…';
+    };
+
     es.onmessage = (e) => {
-      try {
-        const evt = JSON.parse(e.data);
-        if (evt.type === 'message') {
-          messages.unshift(evt.data);
-          lastKnownCount = messages.length;
-          msgCount.textContent = messages.length;
-          renderList();
-          // auto-select if nothing selected
-          if (!selectedId) {
-            selectedId = evt.data.id;
-            renderDetail();
-          }
-        }
-      } catch {}
+      try { handleSSEEvent(JSON.parse(e.data)); } catch (_) {}
     };
   }
 
-  // --- Fetch data ---
+  function handleSSEEvent(evt) {
+    switch (evt.type) {
+      case 'message': {
+        if (messages.find(m => m.id === evt.data.id)) break;
+        messages.unshift(evt.data);
+        msgCount.textContent = messages.length;
+        renderMessages();
+        // Auto-select first message in messages tab if nothing selected
+        if (activeTab === 'messages' && !selectedMsgId) {
+          selectedMsgId = evt.data.id;
+          renderDetail();
+        }
+        toast('New push: ' + getPreview(evt.data).slice(0, 60));
+        break;
+      }
+      case 'message:deleted': {
+        messages = messages.filter(m => m.id !== evt.data.id);
+        msgCount.textContent = messages.length;
+        if (selectedMsgId === evt.data.id) {
+          selectedMsgId = messages[0]?.id ?? null;
+          renderDetail();
+        }
+        renderMessages();
+        break;
+      }
+      case 'messages:cleared': {
+        messages = [];
+        selectedMsgId = null;
+        msgCount.textContent = '0';
+        renderMessages();
+        renderDetail();
+        break;
+      }
+      case 'subscription:created': {
+        if (subscriptions.find(s => s.id === evt.data.id)) break;
+        subscriptions.push(evt.data);
+        subCount.textContent = subscriptions.length;
+        renderSubscriptions();
+        renderFilterDropdown();
+        break;
+      }
+      case 'subscription:deleted': {
+        subscriptions = subscriptions.filter(s => s.id !== evt.data.id);
+        subCount.textContent = subscriptions.length;
+        if (selectedSubId === evt.data.id) {
+          selectedSubId = null;
+          renderDetail();
+        }
+        renderSubscriptions();
+        renderFilterDropdown();
+        break;
+      }
+      case 'subscriptions:cleared': {
+        subscriptions = [];
+        selectedSubId = null;
+        subCount.textContent = '0';
+        renderSubscriptions();
+        renderFilterDropdown();
+        if (activeTab === 'subscriptions') renderDetail();
+        break;
+      }
+    }
+  }
+
+  // ── Fetch ──────────────────────────────────────
+  async function fetchAll() {
+    await Promise.all([fetchMessages(), fetchSubscriptions()]);
+  }
+
   async function fetchMessages() {
     try {
       const res = await fetch(API + '/messages?limit=200');
       const data = await res.json();
       messages = data.messages || [];
-      lastKnownCount = data.total || messages.length;
-      msgCount.textContent = lastKnownCount;
-      renderList();
-    } catch {}
+      msgCount.textContent = messages.length;
+      renderMessages();
+    } catch (_) {}
   }
 
   async function fetchSubscriptions() {
@@ -316,12 +614,13 @@
       const res = await fetch(API + '/subscriptions');
       subscriptions = await res.json();
       subCount.textContent = subscriptions.length;
+      renderSubscriptions();
       renderFilterDropdown();
-    } catch {}
+    } catch (_) {}
   }
 
-  // --- Render ---
-  function renderList() {
+  // ── Render: messages ──────────────────────────
+  function renderMessages() {
     const filterSub = subFilter.value;
     const filtered = filterSub
       ? messages.filter(m => m.subscriptionId === filterSub)
@@ -330,77 +629,281 @@
     if (filtered.length === 0) {
       msgList.innerHTML = `
         <div class="empty-state">
-          <div class="icon">&#128276;</div>
-          <div>No messages yet</div>
-          <div style="font-size:12px">Push notifications will appear here</div>
+          <div class="empty-icon">&#128276;</div>
+          <div class="empty-title">No messages yet</div>
+          <div class="empty-hint">Push notifications will appear here in real time</div>
         </div>`;
       return;
     }
 
-    msgList.innerHTML = filtered.map(m => {
-      const time = new Date(m.receivedAt).toLocaleTimeString();
-      const preview = typeof m.payload === 'object' && m.payload !== null
-        ? (m.payload.fallbackTitle || m.payload.title || JSON.stringify(m.payload).slice(0, 80))
-        : String(m.rawPayload || '').slice(0, 80);
-      const shortSub = m.subscriptionId.slice(0, 8);
-      return `<div class="message-item${m.id === selectedId ? ' selected' : ''}" data-id="${m.id}">
-        <div class="time">${time}</div>
-        <div class="sub-id">${shortSub}...</div>
-        <div class="preview">${escapeHtml(preview)}</div>
-      </div>`;
-    }).join('');
-
-    msgList.querySelectorAll('.message-item').forEach(el => {
-      el.addEventListener('click', () => {
-        selectedId = el.dataset.id;
-        renderList();
-        renderDetail();
-      });
-    });
+    msgList.innerHTML = filtered.map(m => `
+      <div class="msg-item${m.id === selectedMsgId ? ' selected' : ''}" data-id="${m.id}">
+        <div class="msg-time">${relativeTime(m.receivedAt)}</div>
+        <div class="msg-sub">${m.subscriptionId.slice(0, 8)}…</div>
+        <div class="msg-preview">${escapeHtml(getPreview(m))}</div>
+        <button class="item-del-btn" data-id="${m.id}" data-action="del-msg" title="Delete">✕</button>
+      </div>`).join('');
   }
 
-  function renderDetail() {
-    const msg = messages.find(m => m.id === selectedId);
-    if (!msg) {
-      detailPanel.innerHTML = '<div class="detail-empty">Select a message to view details</div>';
+  // ── Render: subscriptions ─────────────────────
+  function renderSubscriptions() {
+    if (subscriptions.length === 0) {
+      subList.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">&#128221;</div>
+          <div class="empty-title">No subscriptions</div>
+          <div class="empty-hint">Click "+ New Subscription" to create one</div>
+        </div>`;
       return;
     }
-    const time = new Date(msg.receivedAt).toLocaleString();
-    detailPanel.innerHTML = `
-      <div class="detail-section">
-        <h3>Metadata</h3>
-        <dl class="detail-meta">
-          <dt>ID</dt><dd>${msg.id}</dd>
-          <dt>Received</dt><dd>${time}</dd>
-          <dt>Subscription</dt><dd>${msg.subscriptionId}</dd>
-          <dt>Encoding</dt><dd>${msg.encoding}</dd>
-          <dt>TTL</dt><dd>${msg.ttl}s</dd>
-          <dt>Urgency</dt><dd>${msg.urgency}</dd>
-        </dl>
-      </div>
-      <div class="detail-section">
-        <h3>Payload</h3>
-        <div class="json-block">${syntaxHighlight(msg.payload)}</div>
-      </div>
-      <div class="detail-section">
-        <h3>Raw</h3>
-        <div class="json-block">${escapeHtml(msg.rawPayload)}</div>
-      </div>`;
+
+    subList.innerHTML = subscriptions.map(s => {
+      const mc = messages.filter(m => m.subscriptionId === s.id).length;
+      return `
+        <div class="sub-item${s.id === selectedSubId ? ' selected' : ''}" data-id="${s.id}">
+          <div class="sub-item-id">${s.id.slice(0, 8)}…</div>
+          <div class="sub-item-endpoint">${escapeHtml(s.endpoint)}</div>
+          <div class="sub-item-meta">
+            <span class="msg-count-badge">${mc} msg${mc !== 1 ? 's' : ''}</span>
+            <span>${relativeTime(s.createdAt)}</span>
+          </div>
+          <button class="item-del-btn" data-id="${s.id}" data-action="del-sub" title="Delete">✕</button>
+        </div>`;
+    }).join('');
   }
 
+  // ── Render: filter dropdown ───────────────────
   function renderFilterDropdown() {
     const current = subFilter.value;
     subFilter.innerHTML = '<option value="">All subscriptions</option>';
     subscriptions.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id;
-      opt.textContent = s.id.slice(0, 8) + '... (' + s.endpoint.split('/push/')[0] + ')';
+      opt.textContent = s.id.slice(0, 8) + '…';
       subFilter.appendChild(opt);
     });
-    subFilter.value = current;
+    if (subscriptions.find(s => s.id === current)) subFilter.value = current;
   }
 
-  // --- Helpers ---
+  // ── Render: detail panel ──────────────────────
+  function renderDetail() {
+    if (activeTab === 'messages') renderMessageDetail();
+    else renderSubscriptionDetail();
+  }
+
+  function renderMessageDetail() {
+    clearCopyStore();
+    const msg = messages.find(m => m.id === selectedMsgId);
+    if (!msg) {
+      detailPanel.innerHTML = '<div class="detail-empty">Select a message to view details</div>';
+      return;
+    }
+    const payloadJson = JSON.stringify(msg.payload, null, 2);
+    const piPayload = reg(payloadJson);
+    const piRaw = reg(msg.rawPayload ?? '');
+    const piId = reg(msg.id);
+    const piSub = reg(msg.subscriptionId);
+
+    detailPanel.innerHTML = `
+      <div class="detail-content">
+        <div class="detail-section">
+          <div class="detail-section-hdr"><h3>Metadata</h3></div>
+          <dl class="detail-meta">
+            <dt>ID</dt>
+            <dd><span>${escapeHtml(msg.id)}</span><button class="copy-btn" data-copy="${piId}">Copy</button></dd>
+            <dt>Received</dt>
+            <dd>${escapeHtml(new Date(msg.receivedAt).toLocaleString())}</dd>
+            <dt>Subscription</dt>
+            <dd><span>${escapeHtml(msg.subscriptionId)}</span><button class="copy-btn" data-copy="${piSub}">Copy</button></dd>
+            <dt>Encoding</dt><dd>${escapeHtml(msg.encoding)}</dd>
+            <dt>TTL</dt><dd>${msg.ttl}s</dd>
+            <dt>Urgency</dt><dd>${escapeHtml(msg.urgency)}</dd>
+          </dl>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-hdr">
+            <h3>Payload</h3>
+            <button class="copy-btn" data-copy="${piPayload}">Copy JSON</button>
+          </div>
+          <div class="json-block">${syntaxHighlight(msg.payload)}</div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-hdr">
+            <h3>Raw</h3>
+            <button class="copy-btn" data-copy="${piRaw}">Copy</button>
+          </div>
+          <div class="json-block">${escapeHtml(msg.rawPayload)}</div>
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-danger btn-sm" data-action="del-msg" data-id="${msg.id}">Delete Message</button>
+        </div>
+      </div>`;
+  }
+
+  function renderSubscriptionDetail() {
+    clearCopyStore();
+    const sub = subscriptions.find(s => s.id === selectedSubId);
+    if (!sub) {
+      detailPanel.innerHTML = '<div class="detail-empty">Select a subscription to view details</div>';
+      return;
+    }
+    const subJson = JSON.stringify({ endpoint: sub.endpoint, keys: sub.keys }, null, 2);
+    const mc = messages.filter(m => m.subscriptionId === sub.id).length;
+    const piSubJson = reg(subJson);
+    const piId = reg(sub.id);
+    const piEndpoint = reg(sub.endpoint);
+    const piP256dh = reg(sub.keys.p256dh);
+    const piAuth = reg(sub.keys.auth);
+
+    detailPanel.innerHTML = `
+      <div class="detail-content">
+        <div class="detail-section">
+          <div class="detail-section-hdr"><h3>Subscription Details</h3></div>
+          <dl class="detail-meta">
+            <dt>ID</dt>
+            <dd><span>${escapeHtml(sub.id)}</span><button class="copy-btn" data-copy="${piId}">Copy</button></dd>
+            <dt>Created</dt>
+            <dd>${escapeHtml(new Date(sub.createdAt).toLocaleString())}</dd>
+            <dt>Messages</dt><dd>${mc}</dd>
+            <dt>Endpoint</dt>
+            <dd><span>${escapeHtml(sub.endpoint)}</span><button class="copy-btn" data-copy="${piEndpoint}">Copy</button></dd>
+            <dt>p256dh</dt>
+            <dd><span style="word-break:break-all">${escapeHtml(sub.keys.p256dh)}</span><button class="copy-btn" data-copy="${piP256dh}">Copy</button></dd>
+            <dt>auth</dt>
+            <dd><span>${escapeHtml(sub.keys.auth)}</span><button class="copy-btn" data-copy="${piAuth}">Copy</button></dd>
+          </dl>
+        </div>
+        <div class="detail-section">
+          <div class="detail-section-hdr">
+            <h3>Subscription JSON</h3>
+            <button class="copy-btn" data-copy="${piSubJson}">Copy JSON</button>
+          </div>
+          <div class="json-block">${syntaxHighlight({ endpoint: sub.endpoint, keys: sub.keys })}</div>
+        </div>
+        <div class="detail-actions">
+          <button class="btn btn-danger btn-sm" data-action="del-sub" data-id="${sub.id}">Delete Subscription</button>
+        </div>
+      </div>`;
+  }
+
+  // ── Actions ────────────────────────────────────
+  function switchTab(tab) {
+    activeTab = tab;
+    document.getElementById('messagesView').classList.toggle('hidden', tab !== 'messages');
+    document.getElementById('subscriptionsView').classList.toggle('hidden', tab !== 'subscriptions');
+    document.getElementById('tabMessages').classList.toggle('active', tab === 'messages');
+    document.getElementById('tabSubscriptions').classList.toggle('active', tab !== 'messages');
+    renderDetail();
+  }
+
+  async function deleteMessage(id) {
+    await fetch(`${API}/messages/${id}`, { method: 'DELETE' });
+    // SSE event handles UI update
+  }
+
+  async function deleteSubscription(id) {
+    if (!confirm('Delete this subscription?')) return;
+    await fetch(`${API}/subscriptions/${id}`, { method: 'DELETE' });
+  }
+
+  async function clearAllMessages() {
+    if (!confirm('Clear all messages?')) return;
+    await fetch(API + '/messages', { method: 'DELETE' });
+  }
+
+  async function clearAllSubscriptions() {
+    if (!confirm('Delete all subscriptions?')) return;
+    await fetch(API + '/subscriptions', { method: 'DELETE' });
+  }
+
+  async function createSubscription() {
+    try {
+      const res = await fetch(API + '/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        // SSE subscription:created will add it to the list; pre-select it
+        selectedSubId = data.id;
+        selectedMsgId = null;
+        renderDetail();
+        toast('Subscription created');
+      }
+    } catch (_) {}
+  }
+
+  function copyStored(idx, btn) {
+    const text = _copies[idx];
+    if (text == null) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+    }).catch(() => toast('Copy failed'));
+  }
+
+  // ── Event delegation ──────────────────────────
+  msgList.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-action="del-msg"]');
+    if (delBtn) { e.stopPropagation(); deleteMessage(delBtn.dataset.id); return; }
+    const item = e.target.closest('.msg-item');
+    if (item) { selectedMsgId = item.dataset.id; selectedSubId = null; renderMessages(); renderDetail(); }
+  });
+
+  subList.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-action="del-sub"]');
+    if (delBtn) { e.stopPropagation(); deleteSubscription(delBtn.dataset.id); return; }
+    const item = e.target.closest('.sub-item');
+    if (item) { selectedSubId = item.dataset.id; selectedMsgId = null; renderSubscriptions(); renderDetail(); }
+  });
+
+  detailPanel.addEventListener('click', (e) => {
+    const copyBtn = e.target.closest('.copy-btn[data-copy]');
+    if (copyBtn) { copyStored(parseInt(copyBtn.dataset.copy, 10), copyBtn); return; }
+    const delMsg = e.target.closest('[data-action="del-msg"]');
+    if (delMsg) { deleteMessage(delMsg.dataset.id); return; }
+    const delSub = e.target.closest('[data-action="del-sub"]');
+    if (delSub) { deleteSubscription(delSub.dataset.id); return; }
+  });
+
+  document.getElementById('tabMessages').addEventListener('click', () => switchTab('messages'));
+  document.getElementById('tabSubscriptions').addEventListener('click', () => switchTab('subscriptions'));
+  document.getElementById('clearMsgsBtn').addEventListener('click', clearAllMessages);
+  document.getElementById('clearSubsBtn').addEventListener('click', clearAllSubscriptions);
+  document.getElementById('createSubBtn').addEventListener('click', createSubscription);
+  subFilter.addEventListener('change', renderMessages);
+
+  // ── Helpers ────────────────────────────────────
+  function getPreview(msg) {
+    if (typeof msg.payload === 'object' && msg.payload !== null) {
+      return msg.payload.fallbackTitle || msg.payload.title || JSON.stringify(msg.payload).slice(0, 80);
+    }
+    return String(msg.rawPayload ?? '').slice(0, 80);
+  }
+
+  function relativeTime(isoStr) {
+    const diff = Date.now() - new Date(isoStr).getTime();
+    if (diff < 5000) return 'just now';
+    if (diff < 60000) return `${Math.floor(diff / 1000)}s ago`;
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    return new Date(isoStr).toLocaleDateString();
+  }
+
+  function toast(msg, duration = 3000) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    toastCtr.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('fade-out');
+      setTimeout(() => el.remove(), 300);
+    }, duration);
+  }
+
   function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = String(str ?? '');
@@ -414,38 +917,19 @@
       /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
       (match) => {
         let cls = 'json-number';
-        if (/^"/.test(match)) {
-          cls = /:$/.test(match) ? 'json-key' : 'json-string';
-        } else if (/true|false/.test(match)) {
-          cls = 'json-boolean';
-        } else if (/null/.test(match)) {
-          cls = 'json-null';
-        }
+        if (/^"/.test(match)) cls = /:$/.test(match) ? 'json-key' : 'json-string';
+        else if (/true|false/.test(match)) cls = 'json-boolean';
+        else if (/null/.test(match)) cls = 'json-null';
         return '<span class="' + cls + '">' + escapeHtml(match) + '</span>';
       }
     );
   }
 
-  // --- Events ---
-  clearBtn.addEventListener('click', async () => {
-    if (!confirm('Clear all messages?')) return;
-    await fetch(API + '/messages', { method: 'DELETE' });
-    messages = [];
-    selectedId = null;
-    msgCount.textContent = '0';
-    renderList();
-    renderDetail();
-  });
-
-  subFilter.addEventListener('change', renderList);
-
-  // --- Init ---
-  fetchMessages();
-  fetchSubscriptions();
+  // ── Init ───────────────────────────────────────
+  fetchAll();
   connectSSE();
-
-  // Refresh subscriptions periodically
-  setInterval(fetchSubscriptions, 10000);
+  // Refresh relative timestamps every 30 seconds
+  setInterval(() => { renderMessages(); renderSubscriptions(); }, 30000);
 })();
 </script>
 </body>
